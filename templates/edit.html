@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/dashboard">← All proposals</a></p>
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>Edit proposal</h1><span class="badge {{ p.status }}">{{ p.status }}</span></div>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+<div class="card">
+  <h2>Client link</h2>
+  <input id="cl" readonly value="{{ links.client_link }}" onclick="this.select()">
+  <p style="margin:10px 0 0"><button class="btn alt" type="button" onclick="navigator.clipboard.writeText(document.getElementById('cl').value);this.textContent='Copied ✓'">Copy link</button>
+  <a class="btn alt" href="{{ links.client_link }}" target="_blank">Preview</a>
+  <a class="btn alt" href="https://wa.me/?text={{ ('Hi ' ~ p.client_name ~ ', here is your quote: ' ~ links.client_link) | urlencode }}" target="_blank">WhatsApp</a></p>
+</div>
+
+{% if p.status == 'accepted' %}
+<div class="card"><strong>Accepted by {{ p.signed_name }}</strong> on {{ p.accepted_at.strftime('%d %b %Y, %H:%M') }} UTC. This proposal is now locked.</div>
+{% endif %}
+
+<form method="post" class="card">
+  <label>Client name</label><input name="client_name" value="{{ p.client_name }}" required>
+  <label>Title</label><input name="title" value="{{ p.title }}" required>
+  <label>Intro message to client</label><textarea name="intro" rows="3">{{ p.intro }}</textarea>
+  <label>Valid until</label><input type="date" name="valid_until" value="{{ p.valid_until.isoformat() }}" required>
+
+  <h2 style="margin-top:20px">Line items</h2>
+  <div class="muted">Prices in rupees. Total updates as you type.</div>
+  <div id="rows">
+  {% for i in p.items %}
+    <div class="row card" style="padding:10px;margin:8px 0">
+      <input name="phase" placeholder="Phase" value="{{ i.phase }}">
+      <input name="description" placeholder="Description" value="{{ i.description }}" style="margin-top:6px">
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <input name="quantity" type="number" step="any" value="{{ i.quantity }}" placeholder="Qty" oninput="calc()">
+        <input name="unit_price" type="number" step="any" value="{{ (i.unit_price_paise / 100) | round | int }}" placeholder="Price ₹" oninput="calc()">
+        <button type="button" class="btn bad" onclick="this.closest('.row').remove();calc()">✕</button>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  <button type="button" class="btn alt" onclick="addRow()">+ Add item</button>
+  <p class="total">Total: <span id="total">{{ p.total_paise | inr }}</span></p>
+
+  <label>Payment terms & conditions</label><textarea name="terms" rows="5">{{ p.terms }}</textarea>
+  <p>{% if p.status != 'accepted' %}<button class="btn" type="submit">Save changes</button>{% endif %}</p>
+</form>
+
+<div class="card">
+  <h2>Activity</h2>
+  <table>{% for e in p.events | reverse %}
+    <tr><td>{{ e.type | capitalize }}{% if e.meta and e.meta.signed_name %} by {{ e.meta.signed_name }}{% endif %}</td><td class="right muted">{{ e.at.strftime('%d %b, %H:%M') }} UTC</td></tr>
+  {% endfor %}</table>
+</div>
+
+<form method="post" action="/delete/{{ p.id }}" onsubmit="return confirm('Delete this proposal?')"><button class="btn bad">Delete proposal</button></form>
+
+<script>
+function fmt(n){ n=Math.round(n); let s=String(n); if(s.length>3){let t=s.slice(-3),h=s.slice(0,-3); h=h.replace(/\B(?=(\d{2})+(?!\d))/g,','); s=h+','+t;} return '₹'+s; }
+function calc(){ let t=0; document.querySelectorAll('.row').forEach(r=>{ t+=(parseFloat(r.querySelector('[name=quantity]').value)||0)*(parseFloat(r.querySelector('[name=unit_price]').value)||0); }); document.getElementById('total').textContent=fmt(t); }
+function addRow(){ const d=document.createElement('div'); d.className='row card'; d.style.cssText='padding:10px;margin:8px 0';
+ d.innerHTML='<input name="phase" placeholder="Phase"><input name="description" placeholder="Description" style="margin-top:6px"><div style="display:flex;gap:8px;margin-top:6px"><input name="quantity" type="number" step="any" value="1" oninput="calc()"><input name="unit_price" type="number" step="any" placeholder="Price ₹" oninput="calc()"><button type="button" class="btn bad" onclick="this.closest(\'.row\').remove();calc()">✕</button></div>';
+ document.getElementById('rows').appendChild(d); }
+</script>
+{% endblock %}

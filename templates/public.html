@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }} · {{ BUSINESS_NAME }}{% endblock %}
+{% block body %}
+<div class="card" style="margin-top:8px">
+  <div class="muted">{{ BUSINESS_NAME }}</div>
+  <h1>{{ p.title }}</h1>
+  <div class="muted">Prepared for <strong>{{ p.client_name }}</strong> · Valid until {{ p.valid_until.strftime('%d %b %Y') }}</div>
+  {% if p.intro %}<p style="margin-top:14px">{{ p.intro }}</p>{% endif %}
+</div>
+
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+{% for phase, items in phases.items() %}
+<div class="card">
+  <h2>{{ phase }}</h2>
+  <table>
+  {% for i in items %}
+    <tr><td>{{ i.description }}<div class="muted">{{ '%g' | format(i.quantity) }} × {{ i.unit_price_paise | inr }}</div></td><td class="right">{{ i.line_total_paise | inr }}</td></tr>
+  {% endfor %}
+  </table>
+</div>
+{% endfor %}
+
+<div class="card"><div class="muted">Total</div><div class="total">{{ p.total_paise | inr }}</div></div>
+
+{% if p.terms %}<div class="card"><h2>Payment terms</h2><div style="white-space:pre-line">{{ p.terms }}</div></div>{% endif %}
+
+{% if p.status == 'accepted' %}
+  <div class="card" style="border-color:var(--ok)"><strong style="color:var(--ok)">✓ Accepted</strong><br>Signed by {{ p.signed_name }} on {{ p.accepted_at.strftime('%d %b %Y') }}. Thank you! We will be in touch shortly.</div>
+{% elif p.status == 'declined' %}
+  <div class="card"><strong>This proposal was declined.</strong></div>
+{% elif expired %}
+  <div class="card"><strong>This proposal has expired.</strong> Please ask {{ BUSINESS_NAME }} for an updated quote.</div>
+{% else %}
+  <form method="post" action="/p/{{ p.public_id }}/accept" class="card">
+    <h2>Accept this proposal</h2>
+    <label>Type your full name as signature</label>
+    <input name="signed_name" required minlength="2" autocomplete="name">
+    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink);margin-top:12px"><input type="checkbox" name="agree" style="width:auto;margin-top:4px"> I have read and agree to the scope, price and payment terms above.</label>
+    <p><button class="btn ok" type="submit" style="width:100%">Accept proposal · {{ p.total_paise | inr }}</button></p>
+  </form>
+  <form method="post" action="/p/{{ p.public_id }}/decline" class="card">
+    <label>Not for you? Tell us why (optional)</label><input name="reason">
+    <p><button class="btn bad" type="submit">Decline</button></p>
+  </form>
+{% endif %}
+
+<div class="foot">Sent with QuoteKit · <a href="{{ BASE_URL }}">Send quotes like this in minutes</a></div>
+{% endblock %}

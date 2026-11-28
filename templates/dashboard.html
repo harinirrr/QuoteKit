@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Your proposals</h1>
+<p class="muted">Created by Claude. Click one to edit it.</p>
+{% for p in proposals %}
+<a href="/edit/{{ p.id }}" style="text-decoration:none;color:inherit">
+<div class="card">
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+    <div><strong>{{ p.client_name }}</strong><br><span class="muted">{{ p.title }}</span></div>
+    <div style="text-align:right"><span class="badge {{ p.status }}">{{ p.status }}</span><br><strong>{{ p.total_paise | inr }}</strong></div>
+  </div>
+  <div class="muted" style="margin-top:6px">Last activity: {{ p.events[-1].type }} · {{ p.events[-1].at.strftime('%d %b, %H:%M') }} UTC</div>
+</div></a>
+{% else %}
+<div class="card">No proposals yet. Ask Claude to create one.</div>
+{% endfor %}
+{% endblock %}

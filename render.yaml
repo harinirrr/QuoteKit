@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: quotekit
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: OWNER_TOKEN
+        generateValue: true
+      - key: BUSINESS_NAME
+        value: Sharma Interiors
+      - key: BASE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
